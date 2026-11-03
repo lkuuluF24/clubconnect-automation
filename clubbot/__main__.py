@@ -45,6 +45,8 @@ def describe(settings: Settings, accounts: list[Account], webhook: str | None) -
     for account in accounts:
         notif = (f"notification {account.webhook_method} {_host(account.webhook)}"
                  if account.webhook else "pas de notification")
+        if account.webhook and account.whatsapp:
+            notif += f", WhatsApp …{account.whatsapp[-4:]}"
         lines.append(f"Compte {account.name} ({account.email}), {notif} :")
         for course in sorted(account.courses, key=lambda c: (c.weekday, c.time)):
             lines.append(f"  - {DAY_NAMES[course.weekday]} {course.time} {course.name or '(tout cours à cette heure)'}")

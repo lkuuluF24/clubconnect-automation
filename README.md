@@ -103,6 +103,7 @@ Codes de sortie :
 - `ACCOUNT_<NOM>_WEBHOOK` (optionnel, un par compte) : reçoit le résultat des seuls cours de ce compte.
   - Méthode POST par défaut, ou PUT avec `ACCOUNT_<NOM>_WEBHOOK_METHOD=PUT`.
   - Corps JSON : `{title, message, level, account, date, outcomes: [{course, status, detail}]}`.
+  - `ACCOUNT_<NOM>_WHATSAPP_PHONE_NUMBER` (optionnel) : ajouté au corps sous `whatsapp_phone_number`, au format international sans `+` (`33612345678`), pour qu'une automatisation Home Assistant l'utilise comme `target` de `whatsapp.send_message`.
   - `status` vaut par exemple `réservé`, `liste d'attente`, `déjà inscrit`, `absent du planning`, `complet` ou `échec`.
 - `NOTIFY_WEBHOOK_URL` (optionnel) : résumé de tous les comptes, envoyé en POST `{title, message, level}`. Sans cette variable, le résumé est seulement écrit dans le journal.
 - Un arrêt de sécurité est signalé à tous les webhooks, avec `level: error`.

@@ -37,6 +37,7 @@ class Account:
     courses: list[Course] = field(default_factory=list)
     webhook: str | None = field(default=None, repr=False)
     webhook_method: str = "POST"
+    whatsapp: str | None = field(default=None, repr=False)  # numéro international sans + (33612345678)
 
 
 @dataclass
@@ -73,6 +74,15 @@ def _course(raw) -> Course:
         raise ConfigError(f"jour inconnu : {day!r} (lundi … dimanche)")
     name = str(raw["name"]).strip() if raw.get("name") else None
     return Course(DAYS[day], _hhmm(raw.get("time")), name)
+
+
+def _phone(value: str, key: str) -> str:
+    digits = re.sub(r"[\s.()-]", "", value).removeprefix("+")
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if not re.fullmatch(r"[1-9][0-9]{7,14}", digits):
+        raise ConfigError(f"{key} invalide : {value!r} (format international, ex. 33612345678)")
+    return digits
 
 
 def read_env_file(path: Path | None) -> dict[str, str]:
@@ -140,6 +150,8 @@ def load(config_path: Path, env_path: Path | None) -> tuple[Settings, list[Accou
         if method not in ("POST", "PUT"):
             raise ConfigError(f"{key}_WEBHOOK_METHOD doit valoir POST ou PUT")
         extra = [_course(c) for c in acc.get("extra_courses") or []]
+        phone = env.get(f"{key}_WHATSAPP_PHONE_NUMBER")
         accounts.append(Account(str(name), email, password, list(dict.fromkeys(common + extra)),
-                                env.get(f"{key}_WEBHOOK") or None, method))
+                                env.get(f"{key}_WEBHOOK") or None, method,
+                                _phone(phone, f"{key}_WHATSAPP_PHONE_NUMBER") if phone else None))
     return settings, accounts, env.get("NOTIFY_WEBHOOK_URL") or None

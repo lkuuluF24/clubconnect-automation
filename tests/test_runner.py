@@ -162,3 +162,16 @@ def test_each_account_webhook_gets_only_its_own_courses(clock, tmp_path, seances
     assert title == "ClubConnect 02/11" and level == "info"
     assert message == f"{cycling} : {BOOKED}"
     assert data["account"] == "user1" and [o["status"] for o in data["outcomes"]] == [BOOKED]
+    assert "whatsapp_phone_number" not in data
+
+
+def test_account_webhook_carries_whatsapp_number(clock, tmp_path, seances):
+    site = FakeSite(clock, seances)
+    [account] = accounts([MONDAY_1845])
+    account.whatsapp = "33612345678"
+    recorder = RecordingNotifier()
+    settings = Settings(club_id=CLUB, lock_file=tmp_path / "blocked.json")
+    Runner(settings, [account], RecordingNotifier(), transport=site.transport(), now=clock.now,
+           sleep=clock.sleep, clock=clock.monotonic, account_notifier=lambda a: recorder).run()
+    [(_, _, _, data)] = recorder.sent
+    assert data["whatsapp_phone_number"] == "33612345678"

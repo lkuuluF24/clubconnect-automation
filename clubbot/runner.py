@@ -302,4 +302,6 @@ class Runner:
             lines = header + [f"{o.course} : {o.status}" + (f" ({o.detail})" if o.detail else "") for o in mine]
             data = {"account": account.name, "date": target.isoformat(),
                     "outcomes": [{"course": o.course, "status": o.status, "detail": o.detail} for o in mine]}
+            if account.whatsapp:
+                data["whatsapp_phone_number"] = account.whatsapp
             notifier.send(title, "\n".join(lines), _level(mine, self.blocked), data)

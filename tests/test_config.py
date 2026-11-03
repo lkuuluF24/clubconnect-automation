@@ -64,6 +64,18 @@ def test_account_webhook(tmp_path):
     assert "abc" not in repr(luc)
 
 
+def test_whatsapp_phone_number(tmp_path):
+    env = ENV + "ACCOUNT_LUC_WHATSAPP_PHONE_NUMBER=+33 6 12 34 56 78\n"
+    _, (luc, marie), _ = load(*write(tmp_path, env=env))
+    assert (luc.whatsapp, marie.whatsapp) == ("33612345678", None)
+    assert "33612345678" not in repr(luc)
+
+
+def test_whatsapp_phone_number_national_format_refused(tmp_path):
+    with pytest.raises(ConfigError, match="format international"):
+        load(*write(tmp_path, env=ENV + "ACCOUNT_LUC_WHATSAPP_PHONE_NUMBER=0612345678\n"))
+
+
 def test_account_webhook_bad_method(tmp_path):
     with pytest.raises(ConfigError, match="POST ou PUT"):
         load(*write(tmp_path, env=ENV + "ACCOUNT_LUC_WEBHOOK_METHOD=GET\n"))
