@@ -1,4 +1,4 @@
-"""Point d'entrée : python -m clubbot [--dry-run] [--date AAAA-MM-JJ] [--no-wait] [--every-day HH:MM]."""
+"""Point d'entrée : python -m clubbot [--dry-run] [--date AAAA-MM-JJ] [--no-wait] [--every-day HH:MM] [--test-notify]."""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from .config import DAY_NAMES, Account, ConfigError, Settings, _hhmm, load
 from .notify import LogNotifier, WebhookNotifier
-from .runner import FAILURES, Runner
+from .runner import BOOKED, FAILURES, Outcome, Runner
 
 log = logging.getLogger("clubbot")
 
@@ -101,6 +101,25 @@ def run_once(args) -> int:
     return 1 if any(o.status in FAILURES for o in outcomes) else 0
 
 
+def test_notify(args) -> int:
+    """Envoie un résumé fictif aux webhooks configurés, sans aucune requête à clubconnect."""
+    try:
+        settings, accounts, webhook = load(args.config, args.env)
+    except ConfigError as exc:
+        log.error("Configuration : %s", exc)
+        return 3
+    target = args.date or datetime.now(settings.tz).date() + timedelta(days=settings.days_ahead)
+    runner = Runner(settings, accounts, WebhookNotifier(webhook) if webhook else LogNotifier())
+    for account in accounts:
+        course = next((c for c in account.courses if c.weekday == target.weekday()), None) or \
+            (account.courses[0] if account.courses else None)
+        runner.outcomes.append(Outcome(account.name, str(course or "cours fictif"), BOOKED, "TEST, aucune réservation"))
+    runner._report(target)
+    log.info("Notification de test envoyée (%s)", ", ".join(
+        f"{a.name} → {_host(a.webhook)}" if a.webhook else f"{a.name} → pas de webhook" for a in accounts))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="clubbot", description="Réserve les cours favoris à J+14.")
     parser.add_argument("--config", type=Path, default=Path("config.yaml"))
@@ -110,12 +129,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-wait", action="store_true", help="ne pas attendre l'heure d'ouverture")
     parser.add_argument("--every-day", metavar="HH:MM", type=_at,
                         help="rester actif et lancer un passage chaque jour à cette heure (heure du club)")
+    parser.add_argument("--test-notify", action="store_true",
+                        help="envoyer un résumé fictif aux webhooks, sans contacter clubconnect")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    if args.test_notify:
+        return test_notify(args)
     if args.every_day:
         return every_day(args)
     return run_once(args)

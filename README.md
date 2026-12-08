@@ -90,6 +90,7 @@ docker compose run --rm --entrypoint rm clubbot /app/state/blocked.json
 | `--no-wait` | ne pas attendre l'ouverture (avec `--dry-run`, ou pour un cours déjà ouvert) |
 | `--date AAAA-MM-JJ` | viser un autre jour que J+14 |
 | `--every-day HH:MM` | rester actif et faire un passage chaque jour à cette heure (mode Docker) |
+| `--test-notify` | envoyer aux webhooks un résumé fictif (« réservé », marqué TEST), sans aucune requête à clubconnect |
 | `-v` | journal détaillé |
 
 Codes de sortie :
